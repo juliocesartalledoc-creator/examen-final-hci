@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RutaExpress — Reserva Inteligente</title>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-dark: #1e40af;
+      --ai-bg: #eef2ff;
+      --ai-border: #818cf8;
+      --ai-text: #3730a3;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 20px 12px;
+      min-height: 100vh;
+    }
+
+    /* Simulación de marco móvil (420px máx) */
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Encabezado y Visibilidad del Estado */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 18px 20px 16px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .btn-back {
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      color: #fff;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .header-title h1 {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .header-title p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    /* Barra de progreso de 3 pasos */
+    .stepper {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.16);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+
+    .step {
+      opacity: 0.65;
+      font-weight: 500;
+    }
+
+    .step.active {
+      opacity: 1;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+
+    main {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Tarjeta con IA (Transparencia y Explicabilidad) */
+    .ai-card {
+      background: var(--ai-bg);
+      border: 1.5px solid var(--ai-border);
+      border-radius: 16px;
+      padding: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .ai-card.manual-mode {
+      background: #f8fafc;
+      border-color: var(--border);
+    }
+
+    .badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .ai-badge {
+      background: var(--ai-text);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.3px;
+    }
+
+    .ai-card.manual-mode .ai-badge {
+      background: var(--muted);
+    }
+
+    .price {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .bus-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .uncertainty {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-weight: 500;
+    }
+
+    /* Principio de los Ejemplares (atributos visuales antes de pagar) */
+    .features {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .chip {
+      background: #fff;
+      border: 1px solid #c7d2fe;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    .ai-explanation {
+      background: rgba(255, 255, 255, 0.75);
+      border-left: 3px solid var(--ai-text);
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #1e1b4b;
+      border-radius: 0 8px 8px 0;
+      line-height: 1.4;
+    }
+
+    /* Controles de Agencia Humana (HAI) */
+    .hai-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+    }
+
+    /* Paneles desplegables (Editar asiento / Lista manual) */
+    .drawer {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+    }
+
+    .drawer.open {
+      display: block;
+    }
+
+    .drawer h3 {
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .manual-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .manual-option:hover {
+      border-color: var(--primary);
+    }
+
+    /* Sección Reconocimiento antes que Recuerdo */
+    .passenger-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .passenger-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .passenger-header span {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .tag-saved {
+      font-size: 11px;
+      background: #dcfce7;
+      color: var(--success);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .form-group {
+      margin-bottom: 10px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .form-group input, .drawer select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+    }
+
+    .error-msg {
+      display: none;
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    /* Pantalla de éxito + Deshacer */
+    .success-view {
+      display: none;
+      text-align: center;
+      padding: 12px 4px;
+    }
+
+    .success-card {
+      background: var(--success-bg);
+      border: 1.5px solid #86efac;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .success-card h2 {
+      color: var(--success);
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    /* Modal Human-in-the-loop */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      max-width: 360px;
+      width: 100%;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal h3 {
+      font-size: 17px;
+      margin-bottom: 8px;
+    }
+
+    .modal-summary {
+      background: #f8fafc;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- ENCABEZADO -->
+    <header>
+      <div class="header-top">
+        <button class="btn-back" onclick="resetFlow()" title="Volver">←</button>
+        <div class="header-title">
+          <h1>Lima → Trujillo</h1>
+          <p>Viernes 18 Dic • 1 Pasajero</p>
+        </div>
+      </div>
+      <!-- Visibilidad del estado del sistema -->
+      <div class="stepper">
+        <span class="step">1. Ruta</span>
+        <span>›</span>
+        <span class="step active" id="step2Label">2. Selección</span>
+        <span>›</span>
+        <span class="step" id="step3Label">3. Confirmación</span>
+      </div>
+    </header>
+
+    <!-- VISTA PRINCIPAL DE SELECCIÓN -->
+    <main id="selectionView">
+      <!-- TARJETA PRINCIPAL CON IA -->
+      <section class="ai-card" id="serviceCard">
+        <div class="badge-row">
+          <span class="ai-badge" id="cardBadge">✨ SUGERIDO POR IA</span>
+          <span class="price" id="cardPrice">S/ 75.00</span>
+        </div>
+        <div class="bus-title" id="cardTitle">Bus VIP Panorámico • 07:30 a.m.</div>
+        <div class="uncertainty" id="cardArrival">⏱️ Llegada est.: 15:00 – 15:20 h (según tráfico)</div>
+        <div class="features" id="cardFeatures">
+          <span class="chip">🔌 Enchufe individual</span>
+          <span class="chip" id="seatChip">💺 Asiento 04 (Adelante)</span>
+        </div>
+        <div class="ai-explanation" id="cardReason">
+          <strong>¿Por qué esta sugerencia?</strong> Basado en tus viajes de los viernes y tu preferencia por asientos delanteros con toma de corriente.
+        </div>
+      </section>
+
+      <!-- CONTROLES DE AGENCIA HUMANA (HAI) -->
+      <div class="hai-controls">
+        <button class="btn-secondary" onclick="toggleDrawer('seatDrawer')">✏️ Editar asiento</button>
+        <button class="btn-secondary" onclick="toggleDrawer('manualDrawer')">📋 Ver todos (Manual)</button>
+      </div>
+
+      <!-- DESPLEGABLE: EDITAR ASIENTO -->
+      <div class="drawer" id="seatDrawer">
+        <h3>Selecciona ubicación de asiento:</h3>
+        <select id="seatSelect" onchange="updateSeat()">
+          <option value="Asiento 04 (Adelante)">Asiento 04 — Adelante (Con enchufe)</option>
+          <option value="Asiento 08 (Ventana)">Asiento 08 — Ventana (Con enchufe)</option>
+          <option value="Asiento 22 (Centro)">Asiento 22 — Centro (Estándar)</option>
+        </select>
+      </div>
+
+      <!-- DESPLEGABLE: RUTA ALTERNATIVA MANUAL SIN IA -->
+      <div class="drawer" id="manualDrawer">
+        <h3>Opciones disponibles (Selección manual):</h3>
+        <div class="manual-option" onclick="selectManualBus('Bus Económico • 09:00 a.m.', 'S/ 50.00', '16:45 – 17:15 h', ['💺 Asiento estándar', '🧳 1 equipaje'])">
+          <div>
+            <strong>Bus Económico • 09:00 a.m.</strong><br />
+            <small>Sin enchufe • Llegada est. 16:45 - 17:15</small>
+          </div>
+          <strong>S/ 50</strong>
+        </div>
+        <div class="manual-option" onclick="selectManualBus('Bus Ejecutivo • 11:30 a.m.', 'S/ 65.00', '19:00 – 19:25 h', ['🔌 Enchufe compartido', '❄️ Aire acond.'])">
+          <div>
+            <strong>Bus Ejecutivo • 11:30 a.m.</strong><br />
+            <small>Enchufe compartido • 19:00 - 19:25</small>
+          </div>
+          <strong>S/ 65</strong>
+        </div>
+        <button class="btn-secondary" style="width:100%; margin-top:4px;" onclick="restoreAI()">✨ Volver a recomendación IA</button>
+      </div>
+
+      <!-- DATOS DEL PASAJERO (RECONOCIMIENTO ANTES QUE RECUERDO) -->
+      <section class="passenger-box">
+        <div class="passenger-header">
+          <span>Datos del pasajero</span>
+          <span class="tag-saved">✓ Autocompletado</span>
+        </div>
+        <div class="form-group">
+          <label for="passengerName">Nombre completo *</label>
+          <input type="text" id="passengerName" value="Ana Pérez Gómez" placeholder="Ej. Ana Pérez" />
+        </div>
+        <div class="form-group">
+          <label for="passengerDni">DNI (8 dígitos) *</label>
+          <input type="text" id="passengerDni" value="72849102" maxlength="8" placeholder="Ingresa tu DNI" />
+        </div>
+        <div class="error-msg" id="errorBox">⚠️ Completa tu nombre y un DNI válido de 8 dígitos para continuar.</div>
+      </section>
+
+      <!-- BOTÓN PRINCIPAL -->
+      <button class="btn-primary" onclick="openConfirmModal()">Confirmar reserva</button>
+    </main>
+
+    <!-- VISTA FINAL DE ÉXITO + DESHACER -->
+    <main class="success-view" id="successView">
+      <div class="success-card">
+        <h2>✅ ¡Reserva Confirmada!</h2>
+        <p style="font-size:13px; color:#166534;">Tu comprobante digital está listo.</p>
+        <div class="modal-summary" id="finalTicket" style="text-align:left; background:#fff;"></div>
+      </div>
+      <button class="btn-secondary" style="width:100%; padding:12px;" onclick="resetFlow()">↩️ Deshacer / Editar reserva</button>
+    </main>
+  </div>
+
+  <!-- MODAL HUMAN-IN-THE-LOOP (CONFIRMACIÓN HUMANA ANTES DE EJECUTAR) -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal">
+      <h3>Revisa antes de confirmar</h3>
+      <p style="font-size:13px; color:var(--muted);">Verifica que los datos de tu viaje sean correctos antes de emitir el pasaje:</p>
+      <div class="modal-summary" id="modalSummary"></div>
+      <div class="modal-actions">
+        <button class="btn-secondary" onclick="closeConfirmModal()">Cancelar</button>
+        <button class="btn-primary" style="padding:10px;" onclick="finalizeBooking()">Sí, confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentBooking = {
+      bus: "Bus VIP Panorámico • 07:30 a.m.",
+      price: "S/ 75.00",
+      arrival: "15:00 – 15:20 h",
+      seat: "Asiento 04 (Adelante)",
+      isAI: true
+    };
+
+    function toggleDrawer(id) {
+      const target = document.getElementById(id);
+      const isOpen = target.classList.contains("open");
+      document.querySelectorAll(".drawer").forEach(d => d.classList.remove("open"));
+      if (!isOpen) target.classList.add("open");
+    }
+
+    function updateSeat() {
+      const seat = document.getElementById("seatSelect").value;
+      currentBooking.seat = seat;
+      const chip = document.getElementById("seatChip");
+      if (chip) chip.textContent = "💺 " + seat;
+    }
+
+    function selectManualBus(bus, price, arrival, features) {
+      currentBooking = { bus, price, arrival, seat: "Asiento Estándar", isAI: false };
+      const card = document.getElementById("serviceCard");
+      card.classList.add("manual-mode");
+      document.getElementById("cardBadge").textContent = "👤 SELECCIÓN MANUAL";
+      document.getElementById("cardTitle").textContent = bus;
+      document.getElementById("cardPrice").textContent = price;
+      document.getElementById("cardArrival").textContent = "⏱️ Llegada est.: " + arrival;
+      document.getElementById("cardFeatures").innerHTML = features.map(f => `<span class="chip">${f}</span>`).join("");
+      document.getElementById("cardReason").innerHTML = "<strong>Modo manual activo:</strong> Has elegido esta opción directamente de la lista completa.";
+      toggleDrawer("manualDrawer");
+    }
+
+    function restoreAI() {
+      currentBooking = {
+        bus: "Bus VIP Panorámico • 07:30 a.m.",
+        price: "S/ 75.00",
+        arrival: "15:00 – 15:20 h",
+        seat: document.getElementById("seatSelect").value,
+        isAI: true
+      };
+      const card = document.getElementById("serviceCard");
+      card.classList.remove("manual-mode");
+      document.getElementById("cardBadge").textContent = "✨ SUGERIDO POR IA";
+      document.getElementById("cardTitle").textContent = currentBooking.bus;
+      document.getElementById("cardPrice").textContent = currentBooking.price;
+      document.getElementById("cardArrival").textContent = "⏱️ Llegada est.: " + currentBooking.arrival + " (según tráfico)";
+      document.getElementById("cardFeatures").innerHTML = `
+        <span class="chip">🔌 Enchufe individual</span>
+        <span class="chip" id="seatChip">💺 ${currentBooking.seat}</span>
+      `;
+      document.getElementById("cardReason").innerHTML = "<strong>¿Por qué esta sugerencia?</strong> Basado en tus viajes de los viernes y tu preferencia por asientos delanteros con toma de corriente.";
+      toggleDrawer("manualDrawer");
+    }
+
+    function openConfirmModal() {
+      const name = document.getElementById("passengerName").value.trim();
+      const dni = document.getElementById("passengerDni").value.trim();
+      const errorBox = document.getElementById("errorBox");
+
+      // Validación y Prevención de errores
+      if (!name || !/^\d{8}$/.test(dni)) {
+        errorBox.style.display = "block";
+        return;
+      }
+      errorBox.style.display = "none";
+
+      document.getElementById("modalSummary").innerHTML = `
+        <strong>Pasajero:</strong> ${name} (DNI: ${dni})<br>
+        <strong>Servicio:</strong> ${currentBooking.bus}<br>
+        <strong>Ubicación:</strong> ${currentBooking.seat}<br>
+        <strong>Llegada est.:</strong> ${currentBooking.arrival}<br>
+        <strong>Total a pagar:</strong> ${currentBooking.price}
+      `;
+      document.getElementById("confirmModal").classList.add("open");
+    }
+
+    function closeConfirmModal() {
+      document.getElementById("confirmModal").classList.remove("open");
+    }
+
+    function finalizeBooking() {
+      closeConfirmModal();
+      document.getElementById("finalTicket").innerHTML = document.getElementById("modalSummary").innerHTML;
+      document.getElementById("selectionView").style.display = "none";
+      document.getElementById("successView").style.display = "block";
+      document.getElementById("step2Label").classList.remove("active");
+      document.getElementById("step3Label").classList.add("active");
+    }
+
+    function resetFlow() {
+      document.getElementById("successView").style.display = "none";
+      document.getElementById("selectionView").style.display = "flex";
+      document.getElementById("step3Label").classList.remove("active");
+      document.getElementById("step2Label").classList.add("active");
+    }
+  </script>
+</body>
+</html>
